@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elävä Savi – Yhteisögalleria</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Spectral:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --clay: #C4A882;
+    --clay-dark: #8B6B4A;
+    --clay-deep: #5C3D2A;
+    --clay-light: #EDE0CE;
+    --bg: #FAF7F2;
+    --bg2: #F2EBE0;
+    --text: #2C2419;
+    --muted: #8A7A6A;
+    --border: rgba(139,107,74,0.2);
+  }
+
+  body {
+    font-family: 'Spectral', Georgia, serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    text-align: center;
+    padding: 4rem 2rem 2.5rem;
+    border-bottom: 0.5px solid var(--border);
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 3rem;
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
+  }
+
+  .subtitle {
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 2.5rem 2rem 6rem;
+  }
+
+  .config-notice {
+    background: #FFF8E7;
+    border: 1px solid #E8C870;
+    border-radius: 8px;
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 2rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: #5A4A1A;
+    display: none;
+  }
+  .config-notice code {
+    background: rgba(0,0,0,0.07);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: monospace;
+    font-size: 0.85em;
+  }
+
+  .counters {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+  }
+  .counter { text-align: center; }
+  .counter-num {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .counter-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+
+  .upload-section {
+    background: var(--bg2);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 3rem;
+  }
+
+  .upload-section h2 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.3rem;
+    font-style: italic;
+    font-weight: 400;
+    margin-bottom: 1.5rem;
+    color: var(--clay-deep);
+  }
+
+  .drop-zone {
+    border: 1px dashed var(--clay);
+    border-radius: 8px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-bottom: 1.2rem;
+    background: transparent;
+  }
+  .drop-zone:hover { background: rgba(196,168,130,0.1); }
+  .drop-zone-label {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.05rem;
+    font-style: italic;
+    color: var(--clay-dark);
+  }
+  .drop-zone-hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.3rem; }
+  input[type=file] { display: none; }
+
+  .preview-img {
+    width: 100%;
+    max-height: 260px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 1.2rem;
+    display: none;
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .form-full { margin-bottom: 1rem; }
+
+  label {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+  }
+
+  input[type=text], textarea, select {
+    width: 100%;
+    font-family: 'Spectral', Georgia, serif;
+    font-size: 0.95rem;
+    color: var(--text);
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type=text]:focus, textarea:focus, select:focus {
+    border-color: var(--clay);
+  }
+  textarea { resize: vertical; min-height: 75px; }
+
+  .submit-btn {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.05rem;
+    font-style: italic;
+    background: var(--clay-dark);
+    color: #F5ECD8;
+    border: none;
+    border-radius: 6px;
+    padding: 0.7rem 2rem;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .submit-btn:hover { background: var(--clay-deep); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .toast {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    margin-top: 1rem;
+    display: none;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0 0 2rem;
+  }
+  .divider-line { flex: 1; height: 0.5px; background: var(--border); }
+  .divider-text {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 0.85rem;
+    font-style: italic;
+    color: var(--muted);
+  }
+
+  .timeline { display: flex; flex-direction: column; }
+
+  .timeline-item {
+    display: grid;
+    grid-template-columns: 72px 1px 1fr;
+    gap: 0 1.2rem;
+    min-height: 80px;
+  }
+
+  .tl-date {
+    text-align: right;
+    padding-top: 0.25rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    line-height: 1.5;
+  }
+
+  .tl-line-col { display: flex; flex-direction: column; align-items: center; }
+  .tl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--clay); flex-shrink: 0; margin-top: 0.35rem; }
+  .tl-line { flex: 1; width: 0.5px; background: var(--border); }
+  .timeline-item:last-child .tl-line { display: none; }
+
+  .tl-content { padding-bottom: 2rem; }
+
+  .tl-img {
+    width: 100%;
+    max-width: 280px;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    border-radius: 6px;
+    display: block;
+    margin-bottom: 0.6rem;
+    background: var(--bg2);
+  }
+
+  .tl-author {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.05rem;
+    font-style: italic;
+  }
+  .tl-location { font-size: 0.75rem; color: var(--muted); margin-top: 0.1rem; letter-spacing: 0.03em; }
+  .tl-note { font-size: 0.88rem; color: var(--muted); margin-top: 0.45rem; line-height: 1.6; }
+
+  .season-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-top: 0.5rem;
+    border: 0.5px solid var(--clay);
+    color: var(--clay-dark);
+  }
+
+  .loading { text-align: center; padding: 2rem; color: var(--muted); font-style: italic; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.1rem; }
+
+  @media (max-width: 500px) {
+    h1 { font-size: 2.2rem; }
+    .form-row { grid-template-columns: 1fr; }
+    .tl-img { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Elävä Savi</h1>
+  <p class="subtitle">Yhteisötaideteos &middot; Kasvava arkisto</p>
+</header>
+
+<main>
+
+  <div class="config-notice" id="config-notice">
+    <strong>Asenna Supabase ennen käyttöä:</strong><br><br>
+    1. Luo projekti osoitteessa <a href="https://supabase.com" target="_blank">supabase.com</a><br>
+    2. Korvaa tiedoston alussa olevat arvot <code>SUPABASE_URL</code> ja <code>SUPABASE_KEY</code> omillasi<br>
+    3. Luo Supabasessa tietokantataulu ja storage-bucket alla olevien ohjeiden mukaan
+  </div>
+
+  <div class="counters">
+    <div class="counter">
+      <div class="counter-num" id="count-photos">—</div>
+      <div class="counter-label">kuvaa</div>
+    </div>
+    <div class="counter">
+      <div class="counter-num" id="count-years">—</div>
+      <div class="counter-label">vuotta</div>
+    </div>
+    <div class="counter">
+      <div class="counter-num" id="count-contributors">—</div>
+      <div class="counter-label">osallistujaa</div>
+    </div>
+  </div>
+
+  <div class="upload-section">
+    <h2>Lisää kuva teoksesta</h2>
+
+    <label for="file-upload" class="drop-zone">
+      <input type="file" id="file-upload" accept="image/*">
+      <div class="drop-zone-label">Valitse kuva</div>
+      <div class="drop-zone-hint">JPG, PNG tai HEIC &middot; max 10 Mt</div>
+    </label>
+
+    <img id="preview" class="preview-img" alt="Esikatselu">
+
+    <div class="form-row">
+      <div>
+        <label for="inp-name">Nimesi tai nimimerkki</label>
+        <input type="text" id="inp-name" placeholder="Maija K.">
+      </div>
+      <div>
+        <label for="inp-location">Asuinalue</label>
+        <input type="text" id="inp-location" placeholder="esim. Kallio">
+      </div>
+    </div>
+
+    <div class="form-full">
+      <label for="inp-note">Huomio teoksesta</label>
+      <textarea id="inp-note" placeholder="Mitä näet? Miten teos on muuttunut?"></textarea>
+    </div>
+
+    <div class="form-full">
+      <label for="inp-season">Vuodenaika</label>
+      <select id="inp-season">
+        <option value="kevät">Kevät</option>
+        <option value="kesä">Kesä</option>
+        <option value="syksy">Syksy</option>
+        <option value="talvi">Talvi</option>
+      </select>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" onclick="submitEntry()">Lisää aikajanalle</button>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="divider">
+    <div class="divider-line"></div>
+    <div class="divider-text">Aikajana</div>
+    <div class="divider-line"></div>
+  </div>
+
+  <div id="timeline-container">
+    <div class="loading">Ladataan...</div>
+  </div>
+
+</main>
+
+<script>
+  // =============================================
+  // ASETA NÄMÄ ARVOT OMILLA SUPABASE-TIEDOILLASI
+  // =============================================
+  const SUPABASE_URL = 'https://ejwejwobkznmltnypesi.supabase.co';
+const SUPABASE_KEY';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVqd2Vqd29ia3pubWx0bnlwZXNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyMjcwNzksImV4cCI6MjA5MzgwMzA3OX0.canDlASenblFHtAouAQv9E9cGeuB-VUV137uVl2VwrA';
+  const BUCKET_NAME = 'elava-savi-kuvat';
+  const TABLE_NAME  = 'entries';
+  // =============================================
+
+  const configured = !SUPABASE_URL.startsWith('KORVAA');
+  if (!configured) {
+    document.getElementById('config-notice').style.display = 'block';
+  }
+
+  const supabase = configured
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
+
+  let selectedFile = null;
+
+  document.getElementById('file-upload').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    selectedFile = file;
+    const url = URL.createObjectURL(file);
+    const prev = document.getElementById('preview');
+    prev.src = url;
+    prev.style.display = 'block';
+  });
+
+  async function submitEntry() {
+    if (!configured) { showToast('Supabase ei ole vielä konfiguroitu.'); return; }
+    if (!selectedFile) { showToast('Valitse ensin kuva.'); return; }
+
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'Lähetetään...';
+
+    try {
+      const ext = selectedFile.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET_NAME)
+        .upload(fileName, selectedFile, { cacheControl: '3600', upsert: false });
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage.from(BUCKET_NAME).getPublicUrl(fileName);
+
+      const { error: insertError } = await supabase.from(TABLE_NAME).insert({
+        author:   document.getElementById('inp-name').value.trim() || 'Nimetön',
+        location: document.getElementById('inp-location').value.trim() || '—',
+        note:     document.getElementById('inp-note').value.trim(),
+        season:   document.getElementById('inp-season').value,
+        image_url: urlData.publicUrl,
+        created_at: new Date().toISOString()
+      });
+
+      if (insertError) throw insertError;
+
+      showToast('Kuva lisätty — kiitos osallistumisesta.');
+      document.getElementById('inp-name').value = '';
+      document.getElementById('inp-location').value = '';
+      document.getElementById('inp-note').value = '';
+      document.getElementById('preview').style.display = 'none';
+      selectedFile = null;
+      loadEntries();
+
+    } catch (err) {
+      console.error(err);
+      showToast('Virhe lähetyksessä: ' + (err.message || err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Lisää aikajanalle';
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 4000);
+  }
+
+  const MONTHS = ['Tammi','Helmi','Maalis','Huhti','Touko','Kesä','Heinä','Elo','Syys','Loka','Marras','Joulu'];
+
+  function renderEntry(entry) {
+    const d = new Date(entry.created_at);
+    const dateStr = MONTHS[d.getMonth()] + '<br>' + d.getFullYear();
+
+    const imgHtml = entry.image_url
+      ? `<img class="tl-img" src="${entry.image_url}" alt="Kuva teoksesta" loading="lazy">`
+      : `<div class="tl-img" style="display:flex;align-items:center;justify-content:center;color:var(--muted)">—</div>`;
+
+    return `
+      <div class="timeline-item">
+        <div class="tl-date">${dateStr}</div>
+        <div class="tl-line-col"><div class="tl-dot"></div><div class="tl-line"></div></div>
+        <div class="tl-content">
+          ${imgHtml}
+          <div class="tl-author">${escHtml(entry.author)}</div>
+          <div class="tl-location">${escHtml(entry.location)}</div>
+          ${entry.note ? `<div class="tl-note">${escHtml(entry.note)}</div>` : ''}
+          <span class="season-tag">${escHtml(entry.season)}</span>
+        </div>
+      </div>`;
+  }
+
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  async function loadEntries() {
+    const container = document.getElementById('timeline-container');
+
+    if (!configured) {
+      container.innerHTML = '<div class="loading">Konfiguroi Supabase nähdäksesi aikajanan.</div>';
+      document.getElementById('count-photos').textContent = '0';
+      document.getElementById('count-years').textContent = '0';
+      document.getElementById('count-contributors').textContent = '0';
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from(TABLE_NAME)
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      container.innerHTML = `<div class="loading">Virhe ladattaessa: ${error.message}</div>`;
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      container.innerHTML = '<div class="loading">Ei vielä kuvia. Ole ensimmäinen!</div>';
+      document.getElementById('count-photos').textContent = '0';
+      document.getElementById('count-years').textContent = '0';
+      document.getElementById('count-contributors').textContent = '0';
+      return;
+    }
+
+    container.innerHTML = '<div class="timeline">' + data.map(renderEntry).join('') + '</div>';
+
+    document.getElementById('count-photos').textContent = data.length;
+    const years = new Set(data.map(e => new Date(e.created_at).getFullYear())).size;
+    document.getElementById('count-years').textContent = years;
+    const contributors = new Set(data.map(e => e.author)).size;
+    document.getElementById('count-contributors').textContent = contributors;
+  }
+
+  loadEntries();
+</script>
+
+</body>
+</html>
